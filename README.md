@@ -243,6 +243,23 @@ those for every document, and `-v` (or `-vv`) writes the progress to stderr. See
 and the `examples` directory. The executable is the default `cli` feature; library users can
 leave it out with `default-features = false`.
 
+## GPU
+
+With the optional `gpu` feature, the extraction of the modular pipeline, its slowest stage, can
+run on a GPU through Vulkan (any vendor's driver with Vulkan 1.2, 64-bit integers and atomics, and
+the Vulkan memory model; desktop GPUs from AMD, NVIDIA and Intel have them). The results are the
+same as on the CPU, and anything the GPU does not cover, or any failure, runs on the CPU instead.
+
+```bash
+cargo install cygv --features gpu
+cygv --file input.yaml --gpu -v   # -v logs the device, or why the CPU took over
+```
+
+In Rust, set `options.tuning.extraction.gpu = true`. The kernels are written in Rust with
+[rust-gpu](https://github.com/Rust-GPU/rust-gpu) and shipped compiled, so building the crate
+needs no GPU toolchain; see [`docs/gpu.md`](docs/gpu.md) for the requirements, the environment
+variables and how to test it.
+
 ## License
 
 Licensed under the GNU General Public License v3 or later (GPLv3+)

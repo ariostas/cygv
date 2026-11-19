@@ -33,6 +33,10 @@ write instead of what 0.3.0 took.
   the grading vector was derived, and the time.
 - Progress output (`verbose` in Python, `-v`/`-vv` on the command line, the `log` facade in
   Rust), ctrl+c that interrupts the computation in Python, and `low_memory`.
+- The extraction of the modular pipeline on a GPU, through Vulkan (the Rust feature `gpu`,
+  `--gpu` on the command line, `ExtractionTuning::gpu`), with kernels written in rust-gpu and
+  shipped compiled. It gives the CPU's results and falls back to the CPU for what it does not
+  cover; see `docs/gpu.md`.
 
 ### Changed
 

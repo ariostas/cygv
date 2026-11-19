@@ -23,6 +23,9 @@ cargo test --test full_hkty           # single integration test file
 cargo doc --open
 cargo run -- --file examples/threefold.yaml   # the CLI
 cargo build --no-default-features     # library only, i.e. without the cli feature
+cargo build --release --features gpu  # with the GPU extraction (see docs/gpu.md)
+CYGV_GPU_REQUIRE=1 cargo test --release --features gpu --lib gpu   # GPU vs CPU, needs a device
+gpu-kernels/build.sh                  # rebuild src/gpu/kernels.spv (cargo-gpu 0.11.0, nightly)
 
 # Benchmarks (see the Benchmarks section below)
 cargo bench                           # both targets, quick scenarios only
@@ -523,6 +526,48 @@ indices differently (the first index is a reference surface in the n-fold case).
   trees of several depths and both modes of the curve-by-curve extraction on a few threads in
   every test run. The tuning constants were measured on a
   4-core machine with hyperthreading, and checked on a 16-thread Zen 5 and an 8+2-core M1 Max.
+
+### GPU extraction (feature `gpu`)
+
+`ExtractionTuning::gpu` (CLI `--gpu` or `CYGV_GPU=1`) runs the tree extraction on a GPU through
+Vulkan; `docs/gpu.md` is the user's guide (requirements, environment variables, testing,
+benchmarks). The host side is `src/modular/extraction/tree/gpu.rs`, hooked at the top of
+`tree_with`: a port of cgv's `tree_extract` (`gtree.cuh`). Per degree e: the nodes' terms of
+degree e are added up the tree (`k_snap`, `k_prop`); the root's terms are then $-n_C$ (`k_root`,
+written to host memory, decoded and sorted for the output on a thread of its own); the host finds
+the curves' exponents, tree nodes (K = min(NT, 2) rows unless `tree_depth` says otherwise, as
+cgv's GPU tree) and the powers they need, which the GPU computes by the Euler recurrence
+(`k_pw_*`) into a pool that starts with the rows' series; `k_nodes` adds $n_C$ to the nodes; the
+leaves are chains of full-row powers built in two scratch tables by batches of curves, one
+submit per batch (`k_ch_*`; rows of the fewest terms first, a row skipped per curve when its
+power has no terms low enough), emitted to the curves' deepest nodes; then the nodes' terms of
+degree e times their powers go into the parents (`k_tr_src`, `k_tr_scatter`, in chunks of the
+overflow buffer). The top degree is a sink. Tables are open addressing per degree, keyed by
+(node, level hash of 64 or 128 bits) with raw accumulators per prime (`TEntN<A>`: 48 bytes for up
+to three primes, 56 for four), in descriptor arrays of storage buffers (each below 4 GiB, which
+rust-gpu needs without physical pointers); an index that differs between lanes goes through a
+`subgroup_broadcast_first` waterfall (rust-gpu does not decorate it NonUniform). A full table
+sends inserts to an overflow buffer that the host drains by growing the table (rehash) and
+inserting again; the scratch tables are emptied by an epoch in the slot state. Kernels loop with
+the grid's stride and read their counts from device memory, so a submit holds whole phases.
+
+Safety (the GPU may drive the display): the claim loop of `t_find` keeps its publishing stores
+inside the loop; lookups give up after `MAX_PROBES` slots or `MAX_SPINS` looks and refuse new
+keys at the load limit; every other loop is bounded; any `G_FATAL`, a submit over
+`CYGV_GPU_TIMEOUT`, an allocation failure or a missing feature makes the extraction run on the
+CPU (the output is only handed over at the end). Test kernel changes on small cases first.
+
+`src/gpu/mod.rs` is the ash context (device choice, a compute-only queue when there is one,
+buffers with a small reuse pool, recording with a barrier between commands, timestamps per
+phase) and `src/gpu/abi.rs` the layout shared with the kernels. The kernels are the rust-gpu
+crate `gpu-kernels/` (its own workspace, nightly-2026-08-15 through cargo-gpu 0.11.0), built by
+`gpu-kernels/build.sh` into `src/gpu/kernels.spv`, which is checked in and embedded, so the crate
+builds on stable and does not depend on spirv-std; `src/gpu/kernels.sha256` records the hashes of
+its sources, checked by `gpu::tests::test_kernels_up_to_date`. `Ring::gpu_primes`/`gpu_lanes`/
+`gpu_elem` and `LevelWord::to_u128`/`from_u128` (behind the feature) are what it needs of the
+generic types. `tree::gpu::tests::test_gpu_matches_cpu` compares GPU and CPU (one to four primes,
+64/128-bit hashes, tree depth 1 to 3; `CYGV_GPU_REQUIRE=1` makes a missing device an error); it
+also passes on lavapipe (`CYGV_GPU_DEVICE=llvmpipe`). The Python bindings do not expose it.
 
 ### Command line interface
 
