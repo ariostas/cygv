@@ -130,6 +130,12 @@ pub struct Tuning {
     /// through buffers, rather than into the nodes where they arise. That takes less memory
     /// and somewhat more time. Only for an exact ring, whose sums may be taken in any order.
     pub sinks: bool,
+    /// Whether the extraction along the tree runs on a GPU, through Vulkan, when the crate is
+    /// built with the feature `gpu` and a suitable device is found. It covers series of one
+    /// component with keys of up to 128 bits, modulo at most four primes, up to degree 59,
+    /// without targets; anything else, or a failure, runs on the CPU as usual. Results are the
+    /// same either way.
+    pub gpu: bool,
 }
 
 impl Tuning {
@@ -152,6 +158,7 @@ impl Default for Tuning {
             tree_depth: None,
             leaf_window: None,
             sinks: false,
+            gpu: false,
         }
     }
 }

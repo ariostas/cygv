@@ -1,0 +1,5 @@
+be0327364387c78982b149a69f8ace7207571b6b6a82ddc26aba2a39ef9276d0  gpu-kernels/src/lib.rs
+4de78398b48678c1d3cee73b68e8e8c955777cbc1d0e94b3c1a2fda4d407b9af  src/gpu/abi.rs
+735c657e2f52d476077c37d6319abbfef80d9485df876f0c21a2d7c03a78ed29  gpu-kernels/Cargo.toml
+4dabe6ec63b49c1a0a3ed3c63df53b9503e9ddac519661c39d1527bfda51ec2b  gpu-kernels/Cargo.lock
+e52ff863b888665fa5bb875fd1d30b468f1f8c6f8a307e4e15a7c8943c156b9a  src/gpu/kernels.spv

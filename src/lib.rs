@@ -2,6 +2,8 @@
 
 pub mod cone;
 mod dispatch;
+#[cfg(feature = "gpu")]
+mod gpu;
 mod interrupt;
 #[cfg(feature = "cli")]
 pub mod io;

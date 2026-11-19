@@ -61,6 +61,14 @@ pub trait LevelWord: Copy + Ord + Default + Debug + Send + Sync + 'static {
     fn store(self) -> Self::Stored;
 
     fn load(stored: Self::Stored) -> Self;
+
+    /// The word as a `u128`, for the GPU extraction, or `None` if it is wider.
+    #[cfg(feature = "gpu")]
+    fn to_u128(self) -> Option<u128>;
+
+    /// The word of the low bits of `x`.
+    #[cfg(feature = "gpu")]
+    fn from_u128(x: u128) -> Self;
 }
 
 /// The inverse of an odd number modulo $2^{64}$ or $2^{128}$, by Newton's iteration, which
@@ -136,6 +144,16 @@ macro_rules! level_word {
             #[inline]
             fn top(self, bits: u32) -> usize {
                 (self >> (Self::BITS - bits)) as usize
+            }
+
+            #[cfg(feature = "gpu")]
+            fn to_u128(self) -> Option<u128> {
+                Some(self as u128)
+            }
+
+            #[cfg(feature = "gpu")]
+            fn from_u128(x: u128) -> Self {
+                x as $t
             }
         }
     };
@@ -283,6 +301,21 @@ impl<const N: usize> LevelWord for Wide<N> {
     #[inline]
     fn top(self, bits: u32) -> usize {
         (self.0[N - 1] >> (64 - bits)) as usize
+    }
+
+    #[cfg(feature = "gpu")]
+    fn to_u128(self) -> Option<u128> {
+        None
+    }
+
+    #[cfg(feature = "gpu")]
+    fn from_u128(x: u128) -> Self {
+        let mut w = [0u64; N];
+        w[0] = x as u64;
+        if N > 1 {
+            w[1] = (x >> 64) as u64;
+        }
+        Self(w)
     }
 }
 

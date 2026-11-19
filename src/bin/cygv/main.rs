@@ -135,6 +135,10 @@ struct Args {
     /// Prefer memory to speed, for every input
     #[arg(long)]
     low_memory: bool,
+    /// Run the extraction on a GPU, through Vulkan (needs a build with the feature `gpu`; the
+    /// environment variable CYGV_GPU=1 does the same), for every input
+    #[arg(long)]
+    gpu: bool,
     /// Write the progress to stderr: the stages and passes, and with -vv also the degrees of
     /// each pass
     #[arg(short, long, action = clap::ArgAction::Count)]
@@ -245,6 +249,12 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
         }
         if args.low_memory {
             input.options.low_memory = true;
+        }
+        if args.gpu || std::env::var("CYGV_GPU").is_ok_and(|v| v == "1") {
+            if !cfg!(feature = "gpu") {
+                return Err("this build has no GPU support (the feature `gpu`)".into());
+            }
+            input.options.tuning.extraction.gpu = true;
         }
         // Every document is checked before any is computed.
         input.validate().map_err(|e| format!("{which}{e}"))?;

@@ -1,0 +1,2 @@
+# The compiled GPU kernels (see docs/gpu.md).
+src/gpu/kernels.spv binary

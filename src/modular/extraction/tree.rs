@@ -60,6 +60,8 @@
 
 use super::*;
 use core::ops::Range;
+#[cfg(feature = "gpu")]
+mod gpu;
 use std::collections::HashMap;
 use std::sync::MutexGuard;
 
@@ -570,6 +572,16 @@ fn tree_with<R: Ring, L: KeyLayout, W: LevelWord>(
     out: Out<'_, L::Key, R::Elem>,
 ) -> Result<(), Error> {
     log::debug!("level hashes of {} bits", W::BITS);
+    #[cfg(feature = "gpu")]
+    if tuning.gpu && inst.width() == 1 && lightcone.is_all() && source.is_none() {
+        let done = gpu::extract(
+            ring, layout, level, &beta, rows, &inst, inv, max_deg, tuning, &mut *out,
+        );
+        match done {
+            Ok(r) => return r,
+            Err(why) => log::warn!("gpu: {why}; extracting on the CPU"),
+        }
+    }
     let tree_rows = {
         let h11 = layout.dim();
         let mut c = vec![0; h11];

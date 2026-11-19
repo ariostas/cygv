@@ -86,6 +86,26 @@ pub trait Ring: Sync {
         }
         Some(inv)
     }
+
+    /// For the GPU extraction, which only computes modulo primes: the primes of a ring of
+    /// residues in Montgomery form with $R = 2^{64}$, each with $-p^{-1} \bmod 2^{64}$, and
+    /// `None` for any other ring.
+    #[cfg(feature = "gpu")]
+    fn gpu_primes(&self) -> Option<Vec<(u64, u64)>> {
+        None
+    }
+
+    /// The residues of `a`, one per prime of [`Ring::gpu_primes`], into `out`.
+    #[cfg(feature = "gpu")]
+    fn gpu_lanes(&self, _a: Self::Elem, _out: &mut [u64]) {
+        unreachable!("not a ring of residues")
+    }
+
+    /// The element of the residues `v`.
+    #[cfg(feature = "gpu")]
+    fn gpu_elem(&self, _v: &[u64]) -> Self::Elem {
+        unreachable!("not a ring of residues")
+    }
 }
 
 /// Arithmetic modulo an odd prime $p < 2^{62}$, in Montgomery form.
@@ -139,6 +159,12 @@ impl Field {
     #[inline]
     pub fn p(&self) -> u64 {
         self.p
+    }
+
+    /// $-p^{-1} \bmod 2^{64}$.
+    #[cfg(feature = "gpu")]
+    pub fn pinv(&self) -> u64 {
+        self.pinv
     }
 
     /// Montgomery reduction: $t R^{-1} \bmod p$, for $t < p^2$.
@@ -375,6 +401,21 @@ impl<const NL: usize> Ring for LaneField<NL> {
             r.0[l] = self.fields[l].inv(a.0[l])?;
         }
         Some(r)
+    }
+
+    #[cfg(feature = "gpu")]
+    fn gpu_primes(&self) -> Option<Vec<(u64, u64)>> {
+        Some(self.fields.iter().map(|f| (f.p(), f.pinv())).collect())
+    }
+
+    #[cfg(feature = "gpu")]
+    fn gpu_lanes(&self, a: Lanes<NL>, out: &mut [u64]) {
+        out[..NL].copy_from_slice(&a.0);
+    }
+
+    #[cfg(feature = "gpu")]
+    fn gpu_elem(&self, v: &[u64]) -> Lanes<NL> {
+        Lanes(core::array::from_fn(|l| v[l]))
     }
 }
 

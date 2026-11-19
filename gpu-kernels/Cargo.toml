@@ -1,0 +1,19 @@
+# The kernels of the GPU extraction (feature `gpu` of cygv), in rust-gpu. This crate is not
+# part of the cygv build: `build.sh` compiles it to SPIR-V with a nightly toolchain through
+# cargo-gpu, into `../src/gpu/kernels.spv`, which the crate embeds and which is checked in.
+[package]
+name = "cygv-gpu-kernels"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["dylib", "lib"]
+
+[dependencies]
+spirv-std = "0.11.0"
+
+[lints.rust]
+unexpected_cfgs = { level = "allow", check-cfg = ['cfg(target_arch, values("spirv"))'] }
+
+[workspace]

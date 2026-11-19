@@ -50,8 +50,13 @@ cli = ["dep:clap", "dep:yaml-rust2"]
 # builds do not have to compile pyo3. numpy hands the results to Python as arrays without
 # copying them, and malachite converts the big integers.
 python = ["dep:pyo3", "dep:numpy", "malachite/enable_pyo3"]
+# The extraction of the modular pipeline on a GPU, through Vulkan (`ExtractionTuning::gpu`).
+# The kernels are compiled to SPIR-V from `gpu-kernels/` (rust-gpu, a nightly toolchain) and
+# embedded; the crate itself only needs ash, which loads the Vulkan library at run time.
+gpu = ["dep:ash"]
 
 [dependencies]
+ash = { version = "0.38", optional = true, default-features = false, features = ["loaded", "std"] }
 clap = { version = "4.5.16", features = ["derive"], optional = true }
 log = "0.4"
 # The big integers and rationals: the reference pipeline's coefficients, and the CRT lift
