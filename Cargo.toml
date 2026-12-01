@@ -57,7 +57,7 @@ log = "0.4"
 # The big integers and rationals: the reference pipeline's coefficients, and the CRT lift
 # and GW invariants of the modular one. Pure Rust, so no C library has to be built.
 # Only integers and rationals are needed, so the floats are left out.
-malachite = { version = "0.13", default-features = false, features = ["rationals", "std"] }
+malachite = { version = "0.15", default-features = false, features = ["rationals", "std"] }
 nalgebra = "0.35.0"
 numpy = { version = "0.29", optional = true }
 rayon = "1.12.0"
